@@ -1,0 +1,28 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: bookings
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d bookings"]
+      interval: 5s
+      retries: 10
+    volumes: [db-data:/var/lib/postgresql/data]
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/bookings
+      DB_USER: app
+      DB_PASSWORD: app
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-please-change-0123456789}
+    ports: ["8080:8080"]
+
+volumes:
+  db-data:
